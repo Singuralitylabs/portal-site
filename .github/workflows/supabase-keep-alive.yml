@@ -64,8 +64,43 @@ jobs:
 
       # PostgREST 経由で軽量な SELECT を実行し、DB アクティビティを発生させる
       # Publishable key は JWT ではないため apikey ヘッダーのみに設定する（Authorization ヘッダーは付けない）
+      # 実行結果（HTTP ステータス・応答時間）を Step Summary に記録する。Project URL・キー・レスポンス本文は出力しない
       - name: Ping Supabase database
         run: |
-          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+          executed_utc=$(date -u '+%Y-%m-%d %H:%M:%S')
+          executed_jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')
+
+          curl_exit=0
+          result=$(curl --silent --show-error --retry 3 --retry-delay 10 \
+            -o /dev/null -w '%{http_code} %{time_total}' \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            "$SUPABASE_URL/rest/v1/categories?select=id&limit=1" > /dev/null
+            "$SUPABASE_URL/rest/v1/categories?select=id&limit=1") || curl_exit=$?
+
+          http_code="${result%% *}"
+          time_total="${result##* }"
+
+          # curl が成功し、HTTP ステータスが 2xx の場合のみ成功とする
+          status="failure"
+          case "$http_code" in
+            2??) [ "$curl_exit" -eq 0 ] && status="success" ;;
+          esac
+
+          {
+            echo "### Supabase Keep Alive (${{ matrix.target }})"
+            echo ""
+            echo "| 項目 | 値 |"
+            echo "| --- | --- |"
+            echo "| 結果 | ${status} |"
+            echo "| HTTP ステータス | ${http_code} |"
+            echo "| 応答時間（秒） | ${time_total} |"
+            echo "| curl 終了コード | ${curl_exit} |"
+            echo "| 実行時刻（UTC） | ${executed_utc} |"
+            echo "| 実行時刻（JST） | ${executed_jst} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "target=${{ matrix.target }} status=${status} http_code=${http_code} time_total=${time_total}s curl_exit=${curl_exit}"
+
+          if [ "$status" != "success" ]; then
+            echo "::error::Keep Alive のリクエストに失敗しました（HTTP ${http_code} / curl 終了コード ${curl_exit}）。"
+            exit 1
+          fi
