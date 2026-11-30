@@ -271,15 +271,16 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 
 ### 6.2 ワークフローの動作
 
-| 項目         | 内容                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| トリガー     | `schedule`（`0 0,12 * * *` UTC = JST 9:00 / 21:00 の 1 日 2 回）と `workflow_dispatch`（動作確認用の手動実行）            |
-| 実行単位     | `strategy.matrix` で `production` / `development` を並列実行する。`fail-fast: false` とし、片方の失敗でもう片方を止めない |
-| リクエスト   | `GET ${SUPABASE_URL}/rest/v1/categories?select=id&limit=1` を `curl` で送信する                                           |
-| 認証         | `apikey` ヘッダーに Publishable key を設定する（[6.3](#63-api-キーの方針) を参照）                                        |
-| リトライ     | `curl --fail --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                 |
-| 権限         | `permissions: {}`。リポジトリ操作を行わないため checkout もしない                                                         |
-| タイムアウト | `timeout-minutes: 5`                                                                                                      |
+| 項目           | 内容                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| トリガー       | `schedule`（`0 0,12 * * *` UTC = JST 9:00 / 21:00 の 1 日 2 回）と `workflow_dispatch`（動作確認用の手動実行）            |
+| 実行単位       | `strategy.matrix` で `production` / `development` を並列実行する。`fail-fast: false` とし、片方の失敗でもう片方を止めない |
+| リクエスト     | `GET ${SUPABASE_URL}/rest/v1/categories?select=id&limit=1` を `curl` で送信する                                           |
+| 認証           | `apikey` ヘッダーに Publishable key を設定する（[6.3](#63-api-キーの方針) を参照）                                        |
+| リトライ       | `curl --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                        |
+| 実行結果の記録 | HTTP ステータス・応答時間・実行時刻（UTC / JST）などを Step Summary に表で記録する。2xx 以外はジョブを失敗にする          |
+| 権限           | `permissions: {}`。リポジトリ操作を行わないため checkout もしない                                                         |
+| タイムアウト   | `timeout-minutes: 5`                                                                                                      |
 
 実行頻度を 1 日 2 回とする理由は次のとおり。
 
@@ -290,6 +291,8 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 リクエスト先には、DB を経由する PostgREST のエンドポイントを使う。`/auth/v1/health` のように DB へクエリを発行しないエンドポイントは、DB アクティビティを発生させないため使わない。
 
 `categories` テーブルの RLS ポリシーは `authenticated` ロールのみを対象としている。そのため、未ログイン（`anon` ロール）で送る本リクエストは 0 件を返すが、Postgres 上でクエリ自体は実行されるため、データを取得せずに DB アクティビティを発生させられる想定である。実際に計上されることは、導入後に Supabase Dashboard の API ログと Pause 予告メールの有無で確認する。
+
+各実行の結果は、Actions の実行画面の Summary で確認できる（成功・失敗を問わず記録する）。記録するのは対象（`production` / `development`）、結果、HTTP ステータス、応答時間、`curl` の終了コード、実行時刻（UTC / JST）で、Project URL・API キー・レスポンス本文は出力しない。記録は Actions のログ保持期間（既定 90 日）に従う。Slack には失敗時のみ通知し（[7](#7-github-actions-失敗通知)）、成功時の通知は行わない。
 
 `schedule` トリガーはデフォルトブランチ（`main`）上の定義のみが実行される。また、公開リポジトリでは 60 日間リポジトリ活動が無いと `schedule` が自動で無効化される（GitHub からメール通知あり）。その場合は #148 の Pause 予告メール通知が最終防衛線となる。
 
