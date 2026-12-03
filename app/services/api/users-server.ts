@@ -299,6 +299,32 @@ export async function fetchUserPositionTagsByUserId(userId: number): Promise<{
 }
 
 /**
+ * ユーザーに紐づく「削除済み（is_deleted = true）」の positions の ID を取得する
+ * 一覧・編集画面では削除済み役職を表示しないため、保存時に温存する目的で利用する
+ * @param userId - ユーザーID
+ * @returns { data: number[] | null, error: PostgrestError | null }
+ */
+export async function fetchDeletedPositionIdsByUserId(userId: number): Promise<{
+  data: number[] | null;
+  error: PostgrestError | null;
+}> {
+  const supabase = await createServerSupabaseClient();
+
+  const { data, error } = await supabase
+    .from("position_tags")
+    .select("position_id, positions!inner(is_deleted)")
+    .eq("user_id", userId)
+    .eq("positions.is_deleted", true);
+
+  if (error) {
+    console.error("Supabase 削除済み position_tags取得エラー:", error.message);
+    return { data: null, error };
+  }
+
+  return { data: data.map(tag => tag.position_id), error: null };
+}
+
+/**
  * ユーザーの position_tags を更新する（既存削除 → 新規挿入）
  * @param userId - ユーザーID
  * @param positionIds - 設定する position ID の配列

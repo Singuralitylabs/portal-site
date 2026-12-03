@@ -6,9 +6,14 @@ import { Title } from "@mantine/core";
 interface MembersPageTemplateProps {
   members: MemberType[];
   positions: PositionType[];
+  canManagePositions: boolean;
 }
 
-export function MembersPageTemplate({ members, positions }: MembersPageTemplateProps) {
+export function MembersPageTemplate({
+  members,
+  positions,
+  canManagePositions,
+}: MembersPageTemplateProps) {
   // 日本語の名前順にソート
   const sortedMembers = members.sort((a, b) => a.display_name.localeCompare(b.display_name, "ja"));
 
@@ -47,7 +52,12 @@ export function MembersPageTemplate({ members, positions }: MembersPageTemplateP
                 <Title order={3}>{position.name}</Title>
                 <div className="flex flex-col gap-4 mt-4">
                   {positionMembers.map(member => (
-                    <MemberCard key={member.id} member={member} />
+                    <MemberCard
+                      key={member.id}
+                      member={member}
+                      positions={positions}
+                      canManagePositions={canManagePositions}
+                    />
                   ))}
                 </div>
               </div>
@@ -60,7 +70,12 @@ export function MembersPageTemplate({ members, positions }: MembersPageTemplateP
         {generalMembers.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6 mb-8 px-4">
             {generalMembers.map(member => (
-              <MemberCard key={member.id} member={member} />
+              <MemberCard
+                key={member.id}
+                member={member}
+                positions={positions}
+                canManagePositions={canManagePositions}
+              />
             ))}
           </div>
         )}
