@@ -55,12 +55,12 @@ export function MemberPositionEditModal({
           {displayName}
         </Text>
         <MultiSelect
-          label="役職（複数選択）"
+          label="役職（複数選択可能）"
           description="選択を外して保存すると、その役職は削除されます"
           data={options}
           value={selectedIds}
           onChange={setSelectedIds}
-          placeholder="役職を選択"
+          placeholder={selectedIds.length > 0 ? undefined : "役職を選択"}
           searchable
           clearable
           disabled={submitting}
