@@ -8,6 +8,7 @@ on:
       - "scripts/lint-logs.cjs"
       - "package.json"
       - "package-lock.json"
+      - ".github/workflows/check_console_log.yml"
   pull_request:
     paths:
       - "app/**"
@@ -15,6 +16,7 @@ on:
       - "scripts/lint-logs.cjs"
       - "package.json"
       - "package-lock.json"
+      - ".github/workflows/check_console_log.yml"
   workflow_dispatch:
 
 jobs:
@@ -23,10 +25,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 22.x
           cache: "npm"
