@@ -8,6 +8,7 @@ import { useState, useEffect, useTransition, useRef } from "react";
 import { PositionType, ProfileUserType } from "@/app/types";
 import { USER_ROLE } from "@/app/constants/user";
 import { validateUrls } from "@/app/utils/url-validation";
+import { formatDate } from "@/app/utils/date";
 import { useProfileImage } from "@/app/providers/profile-image-provider";
 
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/gif"];
@@ -265,11 +266,7 @@ export function ProfilePageTemplate({
             <div className="flex items-center gap-4 mt-2">
               <span className="bg-gray-200 px-3 py-1 rounded-full text-sm">{user.role}</span>
               <span className="text-sm text-gray-600">
-                {(() => {
-                  const date = new Date(user.created_at);
-                  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-                })()}{" "}
-                に参加
+                {formatDate(user.created_at, "-")} に参加
               </span>
             </div>
           </div>

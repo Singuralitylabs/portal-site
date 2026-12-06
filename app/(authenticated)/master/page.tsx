@@ -1,17 +1,10 @@
 import { PageTitle } from "@/app/components/PageTitle";
+import { ErrorMessage } from "@/app/components/ErrorMessage";
 import { fetchMasterManagementData } from "@/app/services/api/master-server";
 import { getServerCurrentUser } from "@/app/services/api/supabase-server";
 import { fetchUserInfoByAuthId } from "@/app/services/api/users-server";
 import { checkContentPermissions } from "@/app/services/auth/permissions";
 import { MasterPageTemplate } from "./components/Template";
-
-function ErrorMessage({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-center py-8">
-      <p className="text-red-600 text-xl">{children}</p>
-    </div>
-  );
-}
 
 export default async function MasterPage() {
   const { authId, error: currentUserError } = await getServerCurrentUser();
