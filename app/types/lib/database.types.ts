@@ -24,6 +24,7 @@ export type Database = {
           updated_by: number;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: number;
           created_at?: string;
@@ -117,6 +118,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           category_type: string;
           created_at?: string;
@@ -155,6 +157,7 @@ export type Database = {
           updated_by: number;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           assignee?: string | null;
           assignee_id?: number | null;
@@ -245,6 +248,7 @@ export type Database = {
           updated_at: string;
           user_id: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: number;
@@ -294,6 +298,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -336,6 +341,7 @@ export type Database = {
           updated_at: string;
           x_url: string | null;
         };
+        ComputedFields: never;
         Insert: {
           auth_id: string;
           avatar_url?: string | null;
@@ -395,6 +401,7 @@ export type Database = {
           updated_by: number;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           assignee?: string | null;
           assignee_id?: number | null;
@@ -498,6 +505,7 @@ export type Database = {
           profile_image_path: string | null;
           x_url: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           bio?: string | null;
@@ -526,13 +534,16 @@ export type Database = {
       };
     };
     Functions: {
-      get_clerk_user_id: { Args: never; Returns: string };
-      is_active_user: { Args: never; Returns: boolean };
-      is_admin: { Args: never; Returns: boolean };
-      is_authenticated_user: { Args: never; Returns: boolean };
-      is_content_manager: { Args: never; Returns: boolean };
-      is_registered_user: { Args: never; Returns: boolean };
-      requesting_user_id: { Args: never; Returns: string };
+      get_clerk_user_id: { Args: Record<PropertyKey, never>; Returns: string };
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_authenticated_user: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_content_manager: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_registered_user: { Args: Record<PropertyKey, never>; Returns: boolean };
+      requesting_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       set_clerk_user_id: { Args: { clerk_id: string }; Returns: undefined };
     };
     Enums: {
