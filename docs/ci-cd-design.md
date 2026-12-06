@@ -25,6 +25,7 @@
    - [6.3 API キーの方針](#63-api-キーの方針)
    - [6.4 Secrets の登録手順](#64-secrets-の登録手順)
    - [6.5 失敗時の扱い](#65-失敗時の扱い)
+   - [6.6 検証結果と限界](#66-検証結果と限界)
 7. [GitHub Actions 失敗通知](#7-github-actions-失敗通知)
    - [7.1 対象と通知条件](#71-対象と通知条件)
    - [7.2 通知内容と権限](#72-通知内容と権限)
@@ -99,7 +100,7 @@ GitHub 以外のサービス（例: フォークリポジトリ、Supabase）を
 | [`create-release.yml`](../.github/workflows/create-release.yml)                                       | `contents: write`                        | タグのプッシュと GitHub Release の作成に必要                     |
 | [`wiki-slack-notification.yml`](../.github/workflows/wiki-slack-notification.yml)                     | `contents: read`                         | Wiki 更新イベントを受けて Slack 通知するために必要               |
 | [`dependabot-slack-notification.yml`](../.github/workflows/dependabot-slack-notification.yml)         | `contents: read`, `pull-requests: read`  | オープン中の Dependabot PR の一覧取得と Slack 通知に必要         |
-| `supabase-keep-alive.yml`                                                                             | なし（`permissions: {}`）                | リポジトリ操作を行わず、checkout も不要                          |
+| [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)                             | なし（`permissions: {}`）                | リポジトリ操作を行わず、checkout も不要                          |
 | [`action-failure-slack-notification.yml`](../.github/workflows/action-failure-slack-notification.yml) | `contents: read`                         | 通知workflow自身のコミットから共通Slack送信ヘルパーを取得する    |
 
 **Secrets:**
@@ -111,10 +112,10 @@ GitHub 以外のサービス（例: フォークリポジトリ、Supabase）を
 | `FORK_SYNC_TOKEN`                      | フォーク同期用トークン                                                                      | [`fork-sync.yml`](../.github/workflows/fork-sync.yml)                                                                                                                                                                                                                                   | 対象リポジトリをフォークのみに限定し、権限はコードの読み書きのみに制限する                                                                                                                                             |
 | `SUPABASE_ACCESS_TOKEN`                | Supabase 接続用トークン                                                                     | [`db-types.yml`](../.github/workflows/db-types.yml)                                                                                                                                                                                                                                     |                                                                                                                                                                                                                        |
 | `SLACK_WEBHOOK_URL`                    | Wiki 更新・GitHub Actions 失敗通知・Dependabot PR 通知で利用する Slack Incoming Webhook URL | [`wiki-slack-notification.yml`](../.github/workflows/wiki-slack-notification.yml)、[`dependabot-slack-notification.yml`](../.github/workflows/dependabot-slack-notification.yml)、[`action-failure-slack-notification.yml`](../.github/workflows/action-failure-slack-notification.yml) | GitHub リポジトリの **Settings → Secrets and variables → Actions → Secrets** に登録する。アプリ通知でも同一値を利用する方針だが、アプリ側の設定先は実行環境の環境変数（例: `.env.development` / ホスティング環境変数） |
-| `SUPABASE_URL_PRODUCTION`              | 本番用 Supabase プロジェクトの Project URL                                                  | `supabase-keep-alive.yml`                                                                                                                                                                                                                                                               | 登録手順は [6.4](#64-secrets-の登録手順) を参照                                                                                                                                                                        |
-| `SUPABASE_PUBLISHABLE_KEY_PRODUCTION`  | 本番用 Supabase プロジェクトの Publishable key（`sb_publishable_...`）                      | `supabase-keep-alive.yml`                                                                                                                                                                                                                                                               | レガシーの anon key は使用しない。理由は [6.3](#63-api-キーの方針) を参照                                                                                                                                              |
-| `SUPABASE_URL_DEVELOPMENT`             | 開発用 Supabase プロジェクトの Project URL                                                  | `supabase-keep-alive.yml`                                                                                                                                                                                                                                                               |                                                                                                                                                                                                                        |
-| `SUPABASE_PUBLISHABLE_KEY_DEVELOPMENT` | 開発用 Supabase プロジェクトの Publishable key（`sb_publishable_...`）                      | `supabase-keep-alive.yml`                                                                                                                                                                                                                                                               |                                                                                                                                                                                                                        |
+| `SUPABASE_URL_PRODUCTION`              | 本番用 Supabase プロジェクトの Project URL                                                  | [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)                                                                                                                                                                                                               | 登録手順は [6.4](#64-secrets-の登録手順) を参照                                                                                                                                                                        |
+| `SUPABASE_PUBLISHABLE_KEY_PRODUCTION`  | 本番用 Supabase プロジェクトの Publishable key（`sb_publishable_...`）                      | [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)                                                                                                                                                                                                               | レガシーの anon key は使用しない。理由は [6.3](#63-api-キーの方針) を参照                                                                                                                                              |
+| `SUPABASE_URL_DEVELOPMENT`             | 開発用 Supabase プロジェクトの Project URL                                                  | [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)                                                                                                                                                                                                               |                                                                                                                                                                                                                        |
+| `SUPABASE_PUBLISHABLE_KEY_DEVELOPMENT` | 開発用 Supabase プロジェクトの Publishable key（`sb_publishable_...`）                      | [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)                                                                                                                                                                                                               |                                                                                                                                                                                                                        |
 
 **Variables:**
 
@@ -257,7 +258,7 @@ Wiki が更新されました
 
 ## 6. Supabase Keep Alive
 
-> **ステータス**: 設計段階（[#456](https://github.com/Singuralitylabs/portal-site/issues/456)）。本セクションの合意後に、ワークフロー `.github/workflows/supabase-keep-alive.yml` を別 PR で追加する。
+ワークフロー定義: [`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml)（[#456](https://github.com/Singuralitylabs/portal-site/issues/456)）
 
 Supabase 無料プランのプロジェクトは、直近 7 日間のユーザー由来の DB アクティビティが乏しいと自動で Pause される（[Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing)）。Pause されるとポータルが利用不能になり、復旧には Dashboard からの手動 Restore が必要になる。
 
@@ -282,15 +283,16 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 
 ### 6.2 ワークフローの動作
 
-| 項目         | 内容                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| トリガー     | `schedule`（`0 0,12 * * *` UTC = JST 9:00 / 21:00 の 1 日 2 回）と `workflow_dispatch`（動作確認用の手動実行）            |
-| 実行単位     | `strategy.matrix` で `production` / `development` を並列実行する。`fail-fast: false` とし、片方の失敗でもう片方を止めない |
-| リクエスト   | `GET ${SUPABASE_URL}/rest/v1/categories?select=id&limit=1` を `curl` で送信する                                           |
-| 認証         | `apikey` ヘッダーに Publishable key を設定する（[6.3](#63-api-キーの方針) を参照）                                        |
-| リトライ     | `curl --fail --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                 |
-| 権限         | `permissions: {}`。リポジトリ操作を行わないため checkout もしない                                                         |
-| タイムアウト | `timeout-minutes: 5`                                                                                                      |
+| 項目           | 内容                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| トリガー       | `schedule`（`0 0,12 * * *` UTC = JST 9:00 / 21:00 の 1 日 2 回）と `workflow_dispatch`（動作確認用の手動実行）            |
+| 実行単位       | `strategy.matrix` で `production` / `development` を並列実行する。`fail-fast: false` とし、片方の失敗でもう片方を止めない |
+| リクエスト     | `GET ${SUPABASE_URL}/rest/v1/categories?select=id&limit=1` を `curl` で送信する                                           |
+| 認証           | `apikey` ヘッダーに Publishable key を設定する（[6.3](#63-api-キーの方針) を参照）                                        |
+| リトライ       | `curl --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                        |
+| 実行結果の記録 | HTTP ステータス・応答時間・実行時刻（UTC / JST）などを Step Summary に表で記録する。2xx 以外はジョブを失敗にする          |
+| 権限           | `permissions: {}`。リポジトリ操作を行わないため checkout もしない                                                         |
+| タイムアウト   | `timeout-minutes: 5`                                                                                                      |
 
 実行頻度を 1 日 2 回とする理由は次のとおり。
 
@@ -300,7 +302,9 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 
 リクエスト先には、DB を経由する PostgREST のエンドポイントを使う。`/auth/v1/health` のように DB へクエリを発行しないエンドポイントは、DB アクティビティを発生させないため使わない。
 
-`categories` テーブルの RLS ポリシーは `authenticated` ロールのみを対象としている。そのため、未ログイン（`anon` ロール）で送る本リクエストは 0 件を返すが、Postgres 上でクエリ自体は実行されるため、データを取得せずに DB アクティビティを発生させられる想定である。実際に計上されることは、導入後に Supabase Dashboard の API ログと Pause 予告メールの有無で確認する。
+`categories` テーブルの RLS ポリシーは `authenticated` ロールのみを対象としている。そのため、未ログイン（`anon` ロール）で送る本リクエストは 0 件を返すが、Postgres 上でクエリ自体は実行されるため、データを取得せずに DB アクティビティを発生させられる想定である。計上されるかどうかの検証状況は [6.6](#66-検証結果と限界) を参照。
+
+各実行の結果は、Actions の実行画面の Summary で確認できる（成功・失敗を問わず記録する）。記録するのは対象（`production` / `development`）、結果、HTTP ステータス、応答時間、`curl` の終了コード、実行時刻（UTC / JST）で、Project URL・API キー・レスポンス本文は出力しない。記録は Actions のログ保持期間（既定 90 日）に従う。Slack には失敗時のみ通知し（[7](#7-github-actions-失敗通知)）、成功時の通知は行わない。
 
 `schedule` トリガーはデフォルトブランチ（`main`）上の定義のみが実行される。また、公開リポジトリでは 60 日間リポジトリ活動が無いと `schedule` が自動で無効化される（GitHub からメール通知あり）。その場合は #148 の Pause 予告メール通知が最終防衛線となる。
 
@@ -308,7 +312,6 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 
 本ワークフローでは、レガシーの anon key ではなく **Publishable key**（`sb_publishable_...`）を使用する。
 
-- Supabase は API キーを Publishable key / Secret key へ移行しており、レガシーの `anon` / `service_role` キーが動作するのは 2026 年末までと案内されている（[Migrating to publishable and secret API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)）。新規に追加する仕組みでレガシーキーへ依存しない
 - Publishable key は JWT secret と独立して発行・失効できるため、漏洩時にアプリ本体のキーへ影響を与えずにローテーションできる
 
 Publishable key は JWT ではないため、リクエストでは `apikey` ヘッダーのみに設定する。`Authorization: Bearer` ヘッダーは付けない（[API keys](https://supabase.com/docs/guides/getting-started/api-keys)）。
@@ -321,7 +324,7 @@ curl --fail --silent --show-error --retry 3 --retry-delay 10 \
 
 Publishable key は公開を前提とした鍵だが、本リポジトリが `.env.development` を暗号化して扱っている方針に合わせ、Project URL とともに Secrets へ登録する。
 
-アプリ本体が使用する `NEXT_PUBLIC_SUPABASE_ANON_KEY` の Publishable key への移行は、本ワークフローの対象外とし、別イシューで扱う。
+アプリ本体が使用する API キーも、[#465](https://github.com/Singuralitylabs/portal-site/issues/465)（PR [#478](https://github.com/Singuralitylabs/portal-site/pull/478)）で `NEXT_PUBLIC_SUPABASE_ANON_KEY` から `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` へ移行済み。
 
 ### 6.4 Secrets の登録手順
 
@@ -342,7 +345,39 @@ Publishable key は公開を前提とした鍵だが、本リポジトリが `.e
 | リクエスト失敗（リトライ後も 4xx / 5xx） | 該当ターゲットのジョブが失敗する。もう一方のターゲットは継続する                               | Publishable key の失効、Project URL の誤り、プロジェクトの Pause 状態を確認する。Pause 済みの場合は Dashboard から Restore する |
 | `schedule` の自動無効化                  | Keep Alive が実行されなくなる                                                                  | GitHub Actions の画面からワークフローを再度有効化する                                                                           |
 
-ワークフローの失敗は GitHub から作成者へメールで通知される。Slack 通知が必要になった場合は、既存の `SLACK_WEBHOOK_URL` を利用する形で別イシューとして追加する。
+ワークフローの失敗（`failure`・`timed_out`・`startup_failure`）は、[7. GitHub Actions 失敗通知](#7-github-actions-失敗通知) の仕組み（#476）により Slack に通知される。スケジュール実行は main ブランチ上で動くため、通知の対象になる。あわせて GitHub からもメールで通知される。なお、表にある「`schedule` の自動無効化」はワークフローの失敗ではないため Slack には通知されず、GitHub からのメールで把握する。
+
+### 6.6 検証結果と限界
+
+導入時（PR [#485](https://github.com/Singuralitylabs/portal-site/pull/485)）に確認できたことと、確認できていないことを記録する。
+
+**確認できたこと:**
+
+| 項目                   | 結果                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `development` への実行 | 手動・PR 上の実行で成功した。2026/11/19（JST）に API ログで `GET /rest/v1/categories?select=id&limit=1`（200）を確認 |
+| `production` への実行  | 2026/11/20（JST）に成功（`curl --fail` のため 2xx 以外なら失敗する）。2026/11/30 の `workflow_dispatch` でも成功     |
+| Secrets 未設定時の挙動 | `::error::` で不足している Secret 名と対応手順を出力し、ジョブが失敗することを確認した                               |
+| Step Summary への記録  | 実行結果（HTTP ステータス・応答時間など）が記録されることを確認した                                                  |
+
+**14 日間の観察と、その解釈:**
+
+PR のレビュー期間中の 14 日間、`production` / `development` のどちらも Pause されず、Pause 予告メールも届かなかった。ただし、この結果は **Keep Alive の効果を示すものではない**。
+
+- 期間中、本ワークフローは `main` に未マージで、`schedule` による定期実行は一度も行われていない（実行は手動・PR 上の数回のみ）
+- 両プロジェクトには、メンバーの利用や開発による恒常的なアクセスがあり、Keep Alive がなくても Pause されない状態だった
+
+**未検証の事項:**
+
+- 未ログイン（Publishable key）で 0 件を返す SELECT が、Pause 判定上の「ユーザー由来の DB アクティビティ」として計上されるか
+- 自然なアクセスがない期間に、1 日 2 回の実行で Pause を防げるか
+
+**方針:**
+
+チームの判断により、追加の検証（導入後 14 日間の見届け、本番の API ログ確認）は行わない。開発が止まるなどしてアクセスが減った時期に、Pause 予告メール（#148 の Slack 通知）が届いた場合や実際に Pause された場合は、Dashboard から Restore したうえで本節の前提を見直す。
+
+- Supabase Dashboard の API ログに、Keep Alive のリクエストが記録されているかを確認する
+- 記録されているのに Pause された場合は、リクエストの方式・頻度を再検討する（[6.1](#61-方式の選定) の Pro プランへのアップグレードを含む）
 
 ## 7. GitHub Actions 失敗通知
 
@@ -354,18 +389,19 @@ GitHub Actions の実行失敗を Slack で把握するため、[`.github/workfl
 
 PR起因の実行もheadブランチで判定する。通常のmain→releaseのリリースでは `main` と表示され、PRのbaseがreleaseでもheadがhotfix等なら対象外となる。通知workflowはデフォルトブランチに存在する必要があるため、mainへのマージ後に有効になる。
 
-| ワークフロー                                                                                             | 失敗通知の発生例                                                    |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `Build Test` ([`build.yml`](../.github/workflows/build.yml))                                             | `npm ci` または `npm run build` が失敗する                          |
-| `Jest Unit Tests` ([`test.yml`](../.github/workflows/test.yml))                                          | Jest のテストが失敗する                                             |
-| `TypeScript Type Check` ([`typecheck.yml`](../.github/workflows/typecheck.yml))                          | `npx tsc --noEmit` または ESLint の型関連チェックが失敗する         |
-| `Format Check` ([`format-check.yml`](../.github/workflows/format-check.yml))                             | `npm run format:check` でフォーマット差分が検出される               |
-| `Supabase DB Types Consistency` ([`db-types.yml`](../.github/workflows/db-types.yml))                    | Supabase 設定不足、型生成失敗、または生成型の差分が検出される       |
-| `Check env encryption` ([`check_env_encryption.yml`](../.github/workflows/check_env_encryption.yml))     | `.env.development` の暗号化チェックに失敗する                       |
-| `Check console.log and debugger` ([`check_console_log.yml`](../.github/workflows/check_console_log.yml)) | 禁止対象の `console.log` / `debugger` が検出される                  |
-| `Release PR` ([`release-pr.yml`](../.github/workflows/release-pr.yml))                                   | バージョン検証、品質チェック、またはリリース PR 作成に失敗する      |
-| `Create Release` ([`create-release.yml`](../.github/workflows/create-release.yml))                       | リリース条件の検証、タグ作成、または GitHub Release 作成に失敗する  |
-| `Fork Sync` ([`fork-sync.yml`](../.github/workflows/fork-sync.yml))                                      | 必須設定の検証、またはフォークへの release ブランチ push に失敗する |
+| ワークフロー                                                                                             | 失敗通知の発生例                                                                     |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `Build Test` ([`build.yml`](../.github/workflows/build.yml))                                             | `npm ci` または `npm run build` が失敗する                                           |
+| `Jest Unit Tests` ([`test.yml`](../.github/workflows/test.yml))                                          | Jest のテストが失敗する                                                              |
+| `TypeScript Type Check` ([`typecheck.yml`](../.github/workflows/typecheck.yml))                          | `npx tsc --noEmit` または ESLint の型関連チェックが失敗する                          |
+| `Format Check` ([`format-check.yml`](../.github/workflows/format-check.yml))                             | `npm run format:check` でフォーマット差分が検出される                                |
+| `Supabase DB Types Consistency` ([`db-types.yml`](../.github/workflows/db-types.yml))                    | Supabase 設定不足、型生成失敗、または生成型の差分が検出される                        |
+| `Check env encryption` ([`check_env_encryption.yml`](../.github/workflows/check_env_encryption.yml))     | `.env.development` の暗号化チェックに失敗する                                        |
+| `Check console.log and debugger` ([`check_console_log.yml`](../.github/workflows/check_console_log.yml)) | 禁止対象の `console.log` / `debugger` が検出される                                   |
+| `Release PR` ([`release-pr.yml`](../.github/workflows/release-pr.yml))                                   | バージョン検証、品質チェック、またはリリース PR 作成に失敗する                       |
+| `Create Release` ([`create-release.yml`](../.github/workflows/create-release.yml))                       | リリース条件の検証、タグ作成、または GitHub Release 作成に失敗する                   |
+| `Fork Sync` ([`fork-sync.yml`](../.github/workflows/fork-sync.yml))                                      | 必須設定の検証、またはフォークへの release ブランチ push に失敗する                  |
+| `Supabase Keep Alive` ([`supabase-keep-alive.yml`](../.github/workflows/supabase-keep-alive.yml))        | Secrets 未設定、または Supabase へのリクエストが失敗する（Pause 済み・キー無効など） |
 
 `Wiki Slack Notification` ([`wiki-slack-notification.yml`](../.github/workflows/wiki-slack-notification.yml)) はIssue #172で定めた対象10件の範囲外のため監視対象に含めない。Wiki通知を含めても失敗通知workflow自身を監視しなければ循環は起きない。`Dependabot Slack Notification` ([`dependabot-slack-notification.yml`](../.github/workflows/dependabot-slack-notification.yml)) もIssue #172で定めた対象10件の範囲外のため監視対象に含めない。このworkflowが失敗した場合は、GitHubから通知対象（cronを最後に更新したユーザー）へメールで届くほか、Actionsの実行ログで確認する。Wiki通知や失敗通知自体のエラーはGitHub Actionsの失敗通知・実行ログで確認する。共通Webhookの設定不備や障害は、同じWebhookへの通知では検知を保証できない。
 
