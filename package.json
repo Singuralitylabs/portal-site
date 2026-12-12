@@ -29,7 +29,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/typography": "^0.5.19",
     "date-fns": "^4.4.0",
-    "googleapis": "^190.0.0",
+    "googleapis": "^191.0.0",
     "isomorphic-dompurify": "^4.8.0",
     "lucide-react": "^1.87.0",
     "next": "^15.5.29",
