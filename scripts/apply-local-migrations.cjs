@@ -63,6 +63,7 @@ const ORDERED_RELATIVE_PATHS = [
   "02_triggers/position_tags_triggers.sql",
   "02_triggers/users_triggers.sql",
   "02_triggers/videos_triggers.sql",
+  "01_tables/videos/07_add_recorded_on_to_videos.sql",
 
   // 04_policies: 03_functionsのヘルパー関数に依存するが、テーブル間の順序依存はない
   "04_policies/applications/00_applications_policies.sql",
