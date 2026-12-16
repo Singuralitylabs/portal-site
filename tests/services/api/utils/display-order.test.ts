@@ -93,7 +93,7 @@ describe("getItemsByCategory", () => {
    * @description Supabase エラー時に空配列を返す挙動を検証する。
    */
   it("異常系：Supabase エラー時にログ出力し空配列を返す", async () => {
-    const consoleSpy = jest.spyOn(console, "error").mockImplementation();
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     const selectBuilder = createMockQueryBuilder({
       data: undefined,
       error: { message: "fetch failed" },

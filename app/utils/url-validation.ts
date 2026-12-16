@@ -28,7 +28,7 @@ const httpsOnlySchema = z.string().refine(
  */
 export function isValidUrl(url: string | null): boolean {
   if (!url || url.trim() === "") return true;
-  return httpsOnlySchema.safeParse(url).success;
+  return httpsOnlySchema.safeParse(url.trim()).success;
 }
 
 /**
