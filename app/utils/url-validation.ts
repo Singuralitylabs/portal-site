@@ -21,16 +21,6 @@ const httpsOnlySchema = z.string().refine(
 );
 
 /**
- * 前後の半角スペース・制御文字のみを除去する（new URL が許容する範囲と同じ）
- * String.prototype.trim() は全角スペース等も除去するが、保存値は未トリムのため
- * 全角スペース付きURLを通してしまいリンクが壊れる。そのため使用しない。
- */
-function trimAsciiWhitespace(value: string): string {
-  // eslint-disable-next-line no-control-regex
-  return value.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "");
-}
-
-/**
  * isValidUrl関数
  * 単独URLのバリデーション_動画、資料、アプリ登録URLに対して
  * 1. null または 空文字列は「未入力」として許容
@@ -38,7 +28,7 @@ function trimAsciiWhitespace(value: string): string {
  */
 export function isValidUrl(url: string | null): boolean {
   if (!url || url.trim() === "") return true;
-  return httpsOnlySchema.safeParse(trimAsciiWhitespace(url)).success;
+  return httpsOnlySchema.safeParse(url).success;
 }
 
 /**

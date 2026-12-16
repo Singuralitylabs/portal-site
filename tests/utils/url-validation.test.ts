@@ -1,5 +1,6 @@
 import { isValidUrl } from "@/app/utils/url-validation";
 
+// 前後の半角空白は new URL が除去するため、isValidUrl 側での trim は不要（#349 項目7）
 describe("isValidUrl", () => {
   it("空・nullは許容する", () => {
     expect(isValidUrl(null)).toBe(true);
@@ -11,7 +12,7 @@ describe("isValidUrl", () => {
     expect(isValidUrl("\thttps://a.example\n")).toBe(true);
   });
 
-  it("全角スペース付きURLは拒否する（未トリムで保存されリンクが壊れるため）", () => {
+  it("先頭・ホスト直後が全角スペースのURLは拒否する", () => {
     expect(isValidUrl("　https://a.example　")).toBe(false);
   });
 
