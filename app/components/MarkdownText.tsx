@@ -55,7 +55,7 @@ export const MarkdownText = memo(
                 normalizedHref.startsWith("data:") ||
                 normalizedHref.startsWith("vbscript:") ||
                 normalizedHref.startsWith("file:") ||
-                href.trim() === "" || // 空白のみ
+                normalizedHref === "" || // 空白のみ
                 href === "#"; // ハッシュのみ
 
               if (isDangerous) {
