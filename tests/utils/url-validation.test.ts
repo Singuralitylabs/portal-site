@@ -7,13 +7,17 @@ describe("isValidUrl", () => {
     expect(isValidUrl("  ")).toBe(true);
   });
 
-  it("前後の半角スペース・改行を許容する", () => {
+  it("前後の半角スペース・タブ・改行を許容する", () => {
     expect(isValidUrl("  https://a.example  ")).toBe(true);
     expect(isValidUrl("\thttps://a.example\n")).toBe(true);
   });
 
-  it("先頭・ホスト直後が全角スペースのURLは拒否する", () => {
-    expect(isValidUrl("　https://a.example　")).toBe(false);
+  it("先頭が全角スペースのURLは拒否する", () => {
+    expect(isValidUrl("　https://a.example")).toBe(false);
+  });
+
+  it("ホスト直後が全角スペースのURLは拒否する", () => {
+    expect(isValidUrl("https://a.example　")).toBe(false);
   });
 
   it("httpなど https 以外は拒否する", () => {
