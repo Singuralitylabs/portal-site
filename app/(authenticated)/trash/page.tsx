@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/app/components/ErrorMessage";
 import { getServerCurrentUser } from "@/app/services/api/supabase-server";
 import { fetchUserInfoByAuthId } from "@/app/services/api/users-server";
 import { checkContentPermissions } from "@/app/services/auth/permissions";
@@ -13,29 +14,17 @@ export default async function TrashPage() {
   const { authId, error: currentUserError } = await getServerCurrentUser();
   if (currentUserError) {
     console.error("認証情報の取得に失敗:", currentUserError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">認証情報を取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>認証情報を取得できませんでした。</ErrorMessage>;
   }
 
   const { id: userId, role, error: roleError } = await fetchUserInfoByAuthId({ authId });
   if (roleError || !role) {
     console.error("ユーザー情報の取得に失敗:", roleError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">ユーザー情報を取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>ユーザー情報を取得できませんでした。</ErrorMessage>;
   }
 
   if (!checkContentPermissions(role)) {
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">ゴミ箱へのアクセス権限がありません。</p>
-      </div>
-    );
+    return <ErrorMessage>ゴミ箱へのアクセス権限がありません。</ErrorMessage>;
   }
 
   const [documents, videos, applications, categories] = await Promise.all([
@@ -52,11 +41,7 @@ export default async function TrashPage() {
       applications: applications.error,
       categories: categories.error,
     });
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">データの取得に失敗しました。</p>
-      </div>
-    );
+    return <ErrorMessage>データの取得に失敗しました。</ErrorMessage>;
   }
 
   return (
