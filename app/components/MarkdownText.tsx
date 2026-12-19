@@ -46,15 +46,16 @@ export const MarkdownText = memo(
             // リンクの安全性チェック
             a: ({ ...props }) => {
               const href = props.href || "";
+              const normalizedHref = href.trim().toLowerCase();
 
               // 危険なスキームまたは空のhrefをブロック
               const isDangerous =
                 !href || // 空のhref
-                href.startsWith("javascript:") ||
-                href.startsWith("data:") ||
-                href.startsWith("vbscript:") ||
-                href.startsWith("file:") ||
-                href.trim() === "" || // 空白のみ
+                normalizedHref.startsWith("javascript:") ||
+                normalizedHref.startsWith("data:") ||
+                normalizedHref.startsWith("vbscript:") ||
+                normalizedHref.startsWith("file:") ||
+                normalizedHref === "" || // 空白のみ
                 href === "#"; // ハッシュのみ
 
               if (isDangerous) {
