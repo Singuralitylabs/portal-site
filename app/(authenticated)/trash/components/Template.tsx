@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button, Paper, Table, Tabs, Text } from "@mantine/core";
 import { RotateCcw } from "lucide-react";
 import { PageTitle } from "@/app/components/PageTitle";
+import { formatDate } from "@/app/utils/date";
 import type {
   CategoryTypeValue,
   TrashTabType,
@@ -34,14 +35,6 @@ const CATEGORY_TYPE_LABELS: Record<CategoryTypeValue, string> = {
   videos: "動画",
   applications: "アプリ",
 };
-
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-}
 
 export function TrashPageTemplate({ userId, initialData }: TrashPageTemplateProps) {
   const [activeTab, setActiveTab] = useState<TrashTabType>("documents");
