@@ -289,7 +289,7 @@ Pause 予告メールを Slack へ通知する仕組みは [#148](https://github
 | 実行単位       | `strategy.matrix` で `production` / `development` を並列実行する。`fail-fast: false` とし、片方の失敗でもう片方を止めない |
 | リクエスト     | `GET ${SUPABASE_URL}/rest/v1/categories?select=id&limit=1` を `curl` で送信する                                           |
 | 認証           | `apikey` ヘッダーに Publishable key を設定する（[6.3](#63-api-キーの方針) を参照）                                        |
-| リトライ       | `curl --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                        |
+| リトライ       | `curl --fail --retry 3 --retry-delay 10` で一時的なエラーに耐性を持たせる                                                 |
 | 実行結果の記録 | HTTP ステータス・応答時間・実行時刻（UTC / JST）などを Step Summary に表で記録する。2xx 以外はジョブを失敗にする          |
 | 権限           | `permissions: {}`。リポジトリ操作を行わないため checkout もしない                                                         |
 | タイムアウト   | `timeout-minutes: 5`                                                                                                      |

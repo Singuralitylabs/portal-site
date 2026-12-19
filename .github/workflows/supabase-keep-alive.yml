@@ -71,7 +71,9 @@ jobs:
           executed_jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')
 
           curl_exit=0
-          result=$(curl --silent --show-error --retry 3 --retry-delay 10 \
+          # --fail はリトライに必須。無いと本文付きのエラー応答（503 など）のあと、リトライ前に出力先 /dev/null を
+          # 切り詰められず curl が終了し（終了コード 23）、リトライされない（#513）
+          result=$(curl --fail --silent --show-error --retry 3 --retry-delay 10 \
             -o /dev/null -w '%{http_code} %{time_total}' \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
             "$SUPABASE_URL/rest/v1/categories?select=id&limit=1") || curl_exit=$?
