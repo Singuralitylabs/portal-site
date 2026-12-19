@@ -2,7 +2,9 @@ import { MemberType, PendingUserType, PositionType, UserStatusType, UserType } f
 import { createServerSupabaseClient, getServerCurrentUser } from "./supabase-server";
 import { PostgrestError, type AuthError } from "@supabase/supabase-js";
 import { UUID } from "crypto";
-import { USER_STATUS, USER_ROLE } from "@/app/constants/user";
+import { USER_STATUS } from "@/app/constants/user";
+import { checkContentPermissions } from "@/app/services/auth/permissions";
+import { cache } from "react";
 
 /**
  * usersテーブルから指定のauth_idのユーザーのステータスを取得する（サーバーサイド用）
@@ -44,21 +46,31 @@ export async function fetchUserInfoByAuthId({
 }: {
   authId: string;
 }): Promise<{ id: number; role: string; error: PostgrestError | null }> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("users")
-    .select("id, role")
-    .eq("auth_id", authId)
-    .eq("is_deleted", false)
-    .maybeSingle();
-
-  if (error || !data) {
-    console.error("Supabase ユーザー情報取得エラー:", error?.message || "No data found");
-    return { id: 0, role: "", error };
-  }
-
-  return { id: data.id, role: data.role, error: null };
+  return fetchUserInfoByAuthIdCached(authId);
 }
+
+/**
+ * 同一リクエスト内（layout と page など）での重複クエリを防ぐため、
+ * React の cache で authId 単位にメモ化する（引数は文字列のため参照比較に依存しない）
+ */
+const fetchUserInfoByAuthIdCached = cache(
+  async (authId: string): Promise<{ id: number; role: string; error: PostgrestError | null }> => {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, role")
+      .eq("auth_id", authId)
+      .eq("is_deleted", false)
+      .maybeSingle();
+
+    if (error || !data) {
+      console.error("Supabase ユーザー情報取得エラー:", error?.message || "No data found");
+      return { id: 0, role: "", error };
+    }
+
+    return { id: data.id, role: data.role, error: null };
+  }
+);
 
 /**
  * 会員一覧を取得する
@@ -334,7 +346,7 @@ export async function updateUserPositionTagsInServer(
     return currentUserError;
   }
 
-  if (currentUser.role !== USER_ROLE.ADMIN && currentUser.role !== USER_ROLE.MAINTAINER) {
+  if (!checkContentPermissions(currentUser.role)) {
     return new PostgrestError({
       code: "42501",
       details: "",
