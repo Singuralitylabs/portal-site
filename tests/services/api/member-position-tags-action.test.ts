@@ -1,5 +1,6 @@
 import { updateMemberPositionTags } from "../../../app/(authenticated)/members/actions";
 import {
+  fetchActivePositions,
   fetchDeletedPositionIdsByUserId,
   updateUserPositionTagsInServer,
 } from "../../../app/services/api/users-server";
@@ -9,6 +10,7 @@ jest.mock("next/cache", () => ({
 }));
 
 jest.mock("../../../app/services/api/users-server", () => ({
+  fetchActivePositions: jest.fn(),
   fetchDeletedPositionIdsByUserId: jest.fn(),
   updateUserPositionTagsInServer: jest.fn(),
 }));
@@ -16,9 +18,16 @@ jest.mock("../../../app/services/api/users-server", () => ({
 describe("updateMemberPositionTags", () => {
   const fetchDeletedMock = fetchDeletedPositionIdsByUserId as jest.Mock;
   const updateMock = updateUserPositionTagsInServer as jest.Mock;
+  const activeMock = fetchActivePositions as jest.Mock;
+
+  const activePositions = [
+    { id: 1, name: "代表" },
+    { id: 2, name: "副代表" },
+  ];
 
   beforeEach(() => {
     jest.clearAllMocks();
+    activeMock.mockResolvedValue({ data: activePositions, error: null });
   });
 
   it("削除済み役職の紐づきを温存して、選択された役職と合わせて保存する", async () => {
@@ -76,6 +85,25 @@ describe("updateMemberPositionTags", () => {
 
     expect(result.success).toBe(false);
     expect(fetchDeletedMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("実在しない（または無効な）役職IDが含まれる場合は、何も変更せずに拒否する", async () => {
+    fetchDeletedMock.mockResolvedValue({ data: [], error: null });
+
+    const result = await updateMemberPositionTags(5, [1, 999]);
+
+    expect(result).toEqual({ success: false, message: "存在しない役職が含まれています" });
+    expect(fetchDeletedMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("有効な役職一覧の取得に失敗した場合は、何も変更せずに失敗を返す", async () => {
+    activeMock.mockResolvedValue({ data: null, error: { message: "fail" } });
+
+    const result = await updateMemberPositionTags(5, [1]);
+
+    expect(result.success).toBe(false);
     expect(updateMock).not.toHaveBeenCalled();
   });
 });

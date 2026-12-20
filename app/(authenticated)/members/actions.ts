@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  fetchActivePositions,
   fetchDeletedPositionIdsByUserId,
   updateUserPositionTagsInServer,
 } from "@/app/services/api/users-server";
@@ -26,6 +27,17 @@ export async function updateMemberPositionTags(
 ): Promise<UpdateMemberPositionTagsResult> {
   if (!Number.isInteger(userId) || !positionIds.every(id => Number.isInteger(id))) {
     return { success: false, message: "入力値が不正です" };
+  }
+
+  // 実在する有効な役職IDかを、書き込み前に確認する
+  // 削除→挿入の途中で挿入だけ失敗すると会員の役職がすべて消えるため、不正なIDは何も変更せずに拒否する
+  const { data: activePositions, error: positionsError } = await fetchActivePositions();
+  if (positionsError || !activePositions) {
+    return { success: false, message: "役職一覧の取得に失敗しました" };
+  }
+  const activePositionIdSet = new Set(activePositions.map(position => position.id));
+  if (!positionIds.every(id => activePositionIdSet.has(id))) {
+    return { success: false, message: "存在しない役職が含まれています" };
   }
 
   const { data: deletedPositionIds, error: fetchError } =
