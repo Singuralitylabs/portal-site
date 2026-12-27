@@ -71,12 +71,19 @@ jobs:
           executed_jst=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')
 
           curl_exit=0
-          result=$(curl --silent --show-error --retry 3 --retry-delay 10 \
+          # --retry と -o /dev/null を併用する場合、--fail が必須（curl 8.5.0 / ubuntu-24.04 で確認）。
+          # 無いと本文付きのエラー応答（503 など）のあと、リトライ前に出力先 /dev/null を切り詰められず
+          # curl が終了し（終了コード 23）、リトライされない（#513）。-o やランナーの curl を変えるときは再確認する
+          # --connect-timeout / --max-time は1回の試行ごとに効き、タイムアウトもリトライの対象になる。
+          # 最悪でも 30 秒 × 4 回 + 待ち 10 秒 × 3 回 = 約 150 秒で終わり、timeout-minutes: 5 に収まる
+          result=$(curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
+            --retry 3 --retry-delay 10 \
             -o /dev/null -w '%{http_code} %{time_total}' \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
             "$SUPABASE_URL/rest/v1/categories?select=id&limit=1") || curl_exit=$?
 
           http_code="${result%% *}"
+          # リトライした場合、time_total は最後の1回の試行の時間になる（それまでの試行と待ち時間は含まない）
           time_total="${result##* }"
 
           # curl が成功し、HTTP ステータスが 2xx の場合のみ成功とする
@@ -92,7 +99,7 @@ jobs:
             echo "| --- | --- |"
             echo "| 結果 | ${status} |"
             echo "| HTTP ステータス | ${http_code} |"
-            echo "| 応答時間（秒） | ${time_total} |"
+            echo "| 応答時間（最終試行・秒） | ${time_total} |"
             echo "| curl 終了コード | ${curl_exit} |"
             echo "| 実行時刻（UTC） | ${executed_utc} |"
             echo "| 実行時刻（JST） | ${executed_jst} |"
