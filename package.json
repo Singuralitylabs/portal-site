@@ -76,6 +76,10 @@
     },
     "next": {
       "postcss": "^8.5.23"
+    },
+    "glob": "^14.0.7",
+    "test-exclude": {
+      "minimatch": "^11.0.10"
     }
   }
 }
