@@ -45,6 +45,7 @@ const ORDERED_RELATIVE_PATHS = [
   "01_tables/videos/04_set_display_order_not_null.sql",
   "01_tables/videos/05_add_assignee_id_to_videos.sql",
   "01_tables/videos/06_add_url_check_constraint_to_videos.sql",
+  "01_tables/videos/07_add_recorded_on_to_videos.sql",
   "01_tables/applications/00_create_applications_table.sql",
   "01_tables/applications/01_set_display_order_not_null.sql",
   "01_tables/applications/02_add_url_check_constraint_to_applications.sql",
