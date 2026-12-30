@@ -40,6 +40,10 @@ describe("normalizeVideoTimestamp", () => {
   ])("%sをUTCのISO日時に正規化する", (timestamp, expected) => {
     expect(normalizeVideoTimestamp(timestamp)).toBe(expected);
   });
+
+  it("不正な日時のISO正規化は既存の例外を維持する", () => {
+    expect(() => normalizeVideoTimestamp("invalid")).toThrow(RangeError);
+  });
 });
 
 describe("formatVideoUpdatedDate", () => {
@@ -49,6 +53,10 @@ describe("formatVideoUpdatedDate", () => {
 
   it("明示されたタイムゾーンを保持して日本日付に変換する", () => {
     expect(formatVideoUpdatedDate("2026-10-15T18:00:00+00:00")).toBe("2026-10-16");
+  });
+
+  it("不正な表示用日時は元の文字列を返す", () => {
+    expect(formatVideoUpdatedDate("invalid/value")).toBe("invalid/value");
   });
 });
 

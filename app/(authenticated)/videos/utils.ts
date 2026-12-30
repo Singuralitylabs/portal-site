@@ -1,4 +1,5 @@
 import { YOUTUBE_THUMBNAIL_HOSTNAME } from "@/app/constants/media";
+import { formatDate, normalizeTimestamp } from "@/app/utils/date";
 import type { VideoWithCategoryType } from "@/app/types";
 
 export function getYouTubeVideoId(url: string): string | undefined {
@@ -22,21 +23,11 @@ export function getVideoThumbnailUrl(
 }
 
 export function normalizeVideoTimestamp(timestamp: string): string {
-  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(timestamp);
-  return new Date(hasTimezone ? timestamp : `${timestamp}Z`).toISOString();
+  return normalizeTimestamp(timestamp);
 }
 
 export function formatVideoUpdatedDate(timestamp: string): string {
-  const date = new Date(normalizeVideoTimestamp(timestamp));
-
-  return date
-    .toLocaleDateString("ja-JP", {
-      timeZone: "Asia/Tokyo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    })
-    .replaceAll("/", "-");
+  return formatDate(timestamp, "-");
 }
 
 export function formatVideoDuration(seconds: number | null): string {

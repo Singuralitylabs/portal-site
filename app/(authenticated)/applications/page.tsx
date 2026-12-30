@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/app/components/ErrorMessage";
 import { fetchApplications } from "@/app/services/api/applications-server";
 import { fetchCategoriesByType } from "@/app/services/api/categories-server";
 import { ApplicationsPageTemplate } from "./components/Template";
@@ -11,11 +12,7 @@ export default async function ApplicationsPage() {
   const { authId, error: currentUserError } = await getServerCurrentUser();
   if (currentUserError) {
     console.error("認証情報の取得に失敗:", currentUserError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">認証情報を取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>認証情報を取得できませんでした。</ErrorMessage>;
   }
 
   // アプリデータ・カテゴリーデータ・ユーザーデータを並列取得
@@ -28,31 +25,19 @@ export default async function ApplicationsPage() {
   const { data: applications, error: applicationError } = applicationsResult;
   if (applicationError || !applications) {
     console.error("アプリデータの取得に失敗:", applicationError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">アプリデータを取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>アプリデータを取得できませんでした。</ErrorMessage>;
   }
 
   const { data: categories, error: categoryError } = categoriesResult;
   if (categoryError || !categories) {
     console.error("カテゴリーデータの取得に失敗:", categoryError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">カテゴリーデータを取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>カテゴリーデータを取得できませんでした。</ErrorMessage>;
   }
 
   const { id: userId, role, error: roleError } = userResult;
   if (roleError || !role || !userId) {
     console.error("ユーザー情報の取得に失敗:", roleError);
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 text-xl">ユーザー情報を取得できませんでした。</p>
-      </div>
-    );
+    return <ErrorMessage>ユーザー情報を取得できませんでした。</ErrorMessage>;
   }
 
   // コンテンツ管理者のみ開発者データを取得
